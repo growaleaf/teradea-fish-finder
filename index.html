@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harvest Moon: Echoes of Teradea - Fish Finder</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"], select {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    flex: 1 1 160px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .reset-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+  }
+  .expand-btn {
+    background: none;
+    color: var(--accent);
+    border: none;
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .detail-row td {
+    background: var(--bg);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .detail-row.hidden {
+    display: none;
+  }
+  .detail-block {
+    margin-bottom: 8px;
+  }
+  .detail-block:last-child {
+    margin-bottom: 0;
+  }
+  .detail-block strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 2px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harvest Moon: Echoes of Teradea - Fish Finder</h1>
+  <p class="sub">Just hooked something? Search its name below, or pick a bait to see every fish that takes it.</p>
+
+  <div class="panel">
+    <h2>What bites this bait?</h2>
+    <div class="controls">
+      <div>
+        <label for="bait-filter">Bait</label>
+        <select id="bait-filter">
+          <option value="">Any bait</option>
+        </select>
+      </div>
+      <div style="flex: 0 0 auto; align-self: flex-end;">
+        <button type="button" class="reset-btn" id="bait-reset-btn">Reset</button>
+      </div>
+    </div>
+    <table id="bait-table">
+      <thead>
+        <tr>
+          <th>Fish</th>
+          <th class="num">#</th>
+          <th>Regions</th>
+          <th>Best Season</th>
+          <th class="num">Shipping Price</th>
+        </tr>
+      </thead>
+      <tbody id="bait-tbody"></tbody>
+    </table>
+    <div id="bait-empty" class="empty" style="display:none;">Pick a bait to see which fish take it.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Fish Catalog</h2>
+    <div class="controls">
+      <div style="flex: 1 1 100%;">
+        <label for="search-input">Search by name</label>
+        <input type="text" id="search-input" placeholder="e.g. Golden Carp">
+      </div>
+    </div>
+    <div class="controls">
+      <div>
+        <label for="table-region-filter">Region</label>
+        <select id="table-region-filter">
+          <option value="">Any region</option>
+        </select>
+      </div>
+      <div>
+        <label for="table-season-filter">Best Season</label>
+        <select id="table-season-filter">
+          <option value="">Any season</option>
+        </select>
+      </div>
+      <div>
+        <label for="table-bait-filter">Bait</label>
+        <select id="table-bait-filter">
+          <option value="">Any bait</option>
+        </select>
+      </div>
+    </div>
+    <table id="fish-table">
+      <thead>
+        <tr>
+          <th data-key="name">Fish<span class="arrow"></span></th>
+          <th class="num" data-key="number">#<span class="arrow"></span></th>
+          <th data-key="regionLabel">Regions<span class="arrow"></span></th>
+          <th data-key="bestSeasonLabel">Best Season<span class="arrow"></span></th>
+          <th class="num" data-key="shippingPrice">Shipping Price<span class="arrow"></span></th>
+          <th class="num" data-key="zonePoints">Zone Points<span class="arrow"></span></th>
+          <th data-key="size">Size<span class="arrow"></span></th>
+          <th data-key="baitLabel">Bait<span class="arrow"></span></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="fish-tbody"></tbody>
+    </table>
+    <div id="fish-empty" class="empty" style="display:none;">No fish match this search.</div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: bloxodes.com's Harvest Moon: Echoes of Teradea fish wiki page (https://bloxodes.com/wiki/harvest-moon-echoes-of-teradea/fish). Fetched 2026-12-07; page itself says "Updated on November 15, 2026".</p>
+    <p>This catalog lists every fish row the source page contained, parsed directly from its markup, one row per fish. "Best Season" and "Catch Conditions" show "-" when the source page itself gives no value for that fish -- that is never a missing field, it means the fish has no special season preference or no catch condition beyond its listed bait and spots. Fishing Spots and Catch Conditions are collapsed by default; expand a row to see them.</p>
+    <p>Single source; verify in game.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  function uniqueSorted(arr) {
+    return Array.from(new Set(arr)).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function appendCell(tr, text, cls) {
+    var td = document.createElement("td");
+    if (cls) td.className = cls;
+    td.textContent = text;
+    tr.appendChild(td);
+  }
+
+  function priceText(f) {
+    return f.shippingPrice === null ? "-" : f.shippingPrice + "G";
+  }
+
+  function zonePointsText(f) {
+    return f.zonePointsLabel;
+  }
+
+  // ---- "What bites this bait?" picker ----
+
+  var baitFilter = document.getElementById("bait-filter");
+  var baitResetBtn = document.getElementById("bait-reset-btn");
+  var baitTbody = document.getElementById("bait-tbody");
+  var baitEmpty = document.getElementById("bait-empty");
+
+  var allBaits = uniqueSorted(FISH.reduce(function (acc, f) {
+    return acc.concat(f.bait.map(function (b) {
+      // Strip the "(also bites with no bait)" qualifier so it is a clean bait name in the dropdown.
+      return b.replace(/\s*\(.*\)\s*$/, "");
+    }));
+  }, []));
+
+  function fillSelect(sel, values) {
+    values.forEach(function (v) {
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      sel.appendChild(opt);
+    });
+  }
+
+  fillSelect(baitFilter, allBaits);
+
+  function fishTakesBait(f, bait) {
+    return f.bait.some(function (b) { return b.indexOf(bait) === 0; });
+  }
+
+  function renderBait() {
+    var bait = baitFilter.value;
+    baitTbody.innerHTML = "";
+    if (!bait) {
+      baitEmpty.style.display = "block";
+      return;
+    }
+    var rows = FISH.filter(function (f) { return fishTakesBait(f, bait); });
+    rows = rows.slice().sort(function (a, b) { return a.number - b.number; });
+
+    if (rows.length === 0) {
+      baitEmpty.textContent = "No fish take this bait.";
+      baitEmpty.style.display = "block";
+      return;
+    }
+    baitEmpty.style.display = "none";
+
+    rows.forEach(function (f) {
+      var tr = document.createElement("tr");
+      appendCell(tr, f.name);
+      appendCell(tr, f.number, "num");
+      appendCell(tr, f.regionLabel);
+      appendCell(tr, f.bestSeasonLabel);
+      appendCell(tr, priceText(f), "num");
+      baitTbody.appendChild(tr);
+    });
+  }
+
+  baitFilter.addEventListener("change", renderBait);
+  baitResetBtn.addEventListener("click", function () {
+    baitFilter.value = "";
+    renderBait();
+  });
+  baitEmpty.textContent = "Pick a bait to see which fish take it.";
+  renderBait();
+
+  // ---- All-fish table ----
+
+  var fishTbody = document.getElementById("fish-tbody");
+  var fishEmpty = document.getElementById("fish-empty");
+  var searchInput = document.getElementById("search-input");
+  var tableRegionFilter = document.getElementById("table-region-filter");
+  var tableSeasonFilter = document.getElementById("table-season-filter");
+  var tableBaitFilter = document.getElementById("table-bait-filter");
+  var headers = document.querySelectorAll("#fish-table th[data-key]");
+
+  var allRegions = uniqueSorted(FISH.reduce(function (acc, f) { return acc.concat(f.regions); }, []));
+  var allSeasons = uniqueSorted(FISH.reduce(function (acc, f) { return acc.concat(f.bestSeason || []); }, []));
+
+  fillSelect(tableRegionFilter, allRegions);
+  fillSelect(tableSeasonFilter, allSeasons);
+  fillSelect(tableBaitFilter, allBaits);
+
+  var sortKey = "number";
+  var sortDir = 1;
+  var expanded = {};
+
+  function currentFishRows() {
+    var q = searchInput.value.trim().toLowerCase();
+    var region = tableRegionFilter.value;
+    var season = tableSeasonFilter.value;
+    var bait = tableBaitFilter.value;
+
+    var rows = FISH.filter(function (f) {
+      var nameOk = q.length === 0 || f.name.toLowerCase().indexOf(q) !== -1;
+      var regionOk = !region || f.regions.indexOf(region) !== -1;
+      var seasonOk = !season || (f.bestSeason && f.bestSeason.indexOf(season) !== -1);
+      var baitOk = !bait || fishTakesBait(f, bait);
+      return nameOk && regionOk && seasonOk && baitOk;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      if (sortKey === "shippingPrice" || sortKey === "zonePoints") {
+        var av = a[sortKey] === null ? -1 : a[sortKey];
+        var bv = b[sortKey] === null ? -1 : b[sortKey];
+        return sortDir * (av - bv);
+      }
+      var av2 = a[sortKey];
+      var bv2 = b[sortKey];
+      if (typeof av2 === "string") {
+        return sortDir * av2.localeCompare(bv2);
+      }
+      return sortDir * (av2 - bv2);
+    });
+    return rows;
+  }
+
+  function renderDetail(f) {
+    var tr = document.createElement("tr");
+    tr.className = "detail-row";
+    var td = document.createElement("td");
+    td.colSpan = 9;
+
+    var conditionsBlock = document.createElement("div");
+    conditionsBlock.className = "detail-block";
+    var conditionsLabel = document.createElement("strong");
+    conditionsLabel.textContent = "Catch Conditions";
+    conditionsBlock.appendChild(conditionsLabel);
+    conditionsBlock.appendChild(document.createTextNode(f.catchConditions || "-"));
+    td.appendChild(conditionsBlock);
+
+    var spotsBlock = document.createElement("div");
+    spotsBlock.className = "detail-block";
+    var spotsLabel = document.createElement("strong");
+    spotsLabel.textContent = "Fishing Spots (" + f.fishingSpots.length + ")";
+    spotsBlock.appendChild(spotsLabel);
+    spotsBlock.appendChild(document.createTextNode(f.fishingSpots.join("; ")));
+    td.appendChild(spotsBlock);
+
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function renderFishTable() {
+    var rows = currentFishRows();
+    fishTbody.innerHTML = "";
+    if (rows.length === 0) {
+      fishEmpty.style.display = "block";
+      return;
+    }
+    fishEmpty.style.display = "none";
+
+    rows.forEach(function (f) {
+      var tr = document.createElement("tr");
+      appendCell(tr, f.name);
+      appendCell(tr, f.number, "num");
+      appendCell(tr, f.regionLabel);
+      appendCell(tr, f.bestSeasonLabel);
+      appendCell(tr, priceText(f), "num");
+      appendCell(tr, zonePointsText(f), "num");
+      appendCell(tr, f.size);
+      appendCell(tr, f.baitLabel);
+
+      var tdBtn = document.createElement("td");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "expand-btn";
+      btn.textContent = expanded[f.number] ? "Hide" : "Spots";
+      btn.addEventListener("click", function () {
+        expanded[f.number] = !expanded[f.number];
+        renderFishTable();
+      });
+      tdBtn.appendChild(btn);
+      tr.appendChild(tdBtn);
+
+      fishTbody.appendChild(tr);
+
+      if (expanded[f.number]) {
+        fishTbody.appendChild(renderDetail(f));
+      }
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "name" || key === "number" ? 1 : -1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        var arrow = h.querySelector(".arrow");
+        if (arrow) arrow.textContent = "";
+      });
+      th.classList.add("active");
+      var arrow = th.querySelector(".arrow");
+      if (arrow) arrow.textContent = sortDir === 1 ? "↑" : "↓";
+      renderFishTable();
+    });
+  });
+
+  searchInput.addEventListener("input", renderFishTable);
+  tableRegionFilter.addEventListener("change", renderFishTable);
+  tableSeasonFilter.addEventListener("change", renderFishTable);
+  tableBaitFilter.addEventListener("change", renderFishTable);
+
+  renderFishTable();
+})();
+</script>
+</body>
+</html>
